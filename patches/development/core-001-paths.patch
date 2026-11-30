@@ -52,14 +52,14 @@ index 8c930f04..efb9dab1 100755
 @@ -20,13 +20,13 @@ source "${apifile}"
  # Determine database location
  DBFILE=$(getFTLConfigValue "files.database")
- if [ -z "$DBFILE" ]; then
+ if [ -z "${DBFILE}" ]; then
 -    DBFILE="/etc/pihole/pihole-FTL.db"
 +    DBFILE="/opt/etc/pihole/pihole-FTL.db"
  fi
  
  # Determine gravity database location
  GRAVITYDB=$(getFTLConfigValue "files.gravity")
- if [ -z "$GRAVITYDB" ]; then
+ if [ -z "${GRAVITYDB}" ]; then
 -    GRAVITYDB="/etc/pihole/gravity.db"
 +    GRAVITYDB="/opt/etc/pihole/gravity.db"
  fi
@@ -163,7 +163,7 @@ index 7c558127..d2942f01 100755
 +    TEMPLOG=$(mktemp /opt/tmp/pihole_temp.XXXXXX)
      # Open handle 3 for templog
      # https://stackoverflow.com/questions/18460186/writing-outputs-to-log-file-and-console
-     exec 3>"$TEMPLOG"
+     exec 3>"${TEMPLOG}"
 diff --git a/advanced/Scripts/piholeLogFlush.sh b/advanced/Scripts/piholeLogFlush.sh
 index 34d96318..b4ffc79b 100755
 --- a/advanced/Scripts/piholeLogFlush.sh
@@ -186,17 +186,17 @@ index 34d96318..b4ffc79b 100755
 @@ -24,15 +24,15 @@ source "${utilsfile}"
  # Determine log file location
  LOGFILE=$(getFTLConfigValue "files.log.dnsmasq")
- if [ -z "$LOGFILE" ]; then
+ if [ -z "${LOGFILE}" ]; then
 -    LOGFILE="/var/log/pihole/pihole.log"
 +    LOGFILE="/opt/var/log/pihole/pihole.log"
  fi
  FTLFILE=$(getFTLConfigValue "files.log.ftl")
- if [ -z "$FTLFILE" ]; then
+ if [ -z "${FTLFILE}" ]; then
 -    FTLFILE="/var/log/pihole/FTL.log"
 +    FTLFILE="/opt/var/log/pihole/FTL.log"
  fi
  WEBFILE=$(getFTLConfigValue "files.log.webserver")
- if [ -z "$WEBFILE" ]; then
+ if [ -z "${WEBFILE}" ]; then
 -    WEBFILE="/var/log/pihole/webserver.log"
 +    WEBFILE="/opt/var/log/pihole/webserver.log"
  fi

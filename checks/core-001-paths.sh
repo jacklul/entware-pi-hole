@@ -17,12 +17,12 @@ for file in $FILES; do
     contents="$(echo "$contents" | grep -av "\/etc\/os-release\|\/etc\/\*release\|\/etc\/selinux")" # /advanced/Scripts/piholeDebug.sh
 
     # Checks
-    echo "$contents" | grep -aEn "(^|\s+|\")/etc" && exit 1
-    echo "$contents" | grep -aEn "(^|\s+|\")/var" && exit 1
-    echo "$contents" | grep -aEn "(^|\s+|\")/usr" && exit 1
-    echo "$contents" | grep -aEn "(^|\s+|\")/tmp" && exit 1
-    echo "$contents" | grep -aEn "(^|\s+|\")/run" && exit 1
-    echo "$contents" | grep -aEn "(^|\s+|\")/opt/pihole" && exit 1
+    echo "$contents" | grep -aEn "(^|\s+|\"|')/etc" && exit 1
+    echo "$contents" | grep -aEn "(^|\s+|\"|')/var" && exit 1
+    echo "$contents" | grep -aEn "(^|\s+|\"|')/usr" && exit 1
+    echo "$contents" | grep -aEn "(^|\s+|\"|')/tmp" && exit 1
+    echo "$contents" | grep -aEn "(^|\s+|\"|')/run" && exit 1
+    echo "$contents" | grep -aEn "(^|\s+|\"|')/opt/pihole" && exit 1
 done
 
 exit 0
