@@ -268,7 +268,16 @@ index b325ee9c..c1efe13b 100755
 
  # Assemble the versions file in a temporary file next to it and move it into
  # place at the very end of this script, so readers never see a half-written
-@@ -68,13 +68,13 @@ fi
+@@ -98,7 +98,7 @@ fi
+ # The remote lookups are network bound. Start all of them now, in the background,
+ # so they run concurrently instead of one after another, and collect their
+ # results (file descriptors 3 to 8) when the values are needed below.
+-CORE_BRANCH="$(get_local_branch /etc/.pihole)"
++CORE_BRANCH="$(get_local_branch /opt/etc/.pihole)"
+ WEB_BRANCH="$(get_local_branch "${ADMIN_INTERFACE_DIR}")"
+ FTL_BRANCH="$(pihole-FTL branch)"
+ exec 3< <(get_remote_version pi-hole "${CORE_BRANCH}")
+@@ -110,12 +110,12 @@ exec 8< <(get_remote_hash FTL "${FTL_BRANCH}")
  
  # get Core versions
  
@@ -276,15 +285,13 @@ index b325ee9c..c1efe13b 100755
 +CORE_VERSION="$(get_local_version /opt/etc/.pihole)"
  addOrEditKeyValPair "${VERSION_FILE_TMP}" "CORE_VERSION" "${CORE_VERSION}"
  
--CORE_BRANCH="$(get_local_branch /etc/.pihole)"
-+CORE_BRANCH="$(get_local_branch /opt/etc/.pihole)"
  addOrEditKeyValPair "${VERSION_FILE_TMP}" "CORE_BRANCH" "${CORE_BRANCH}"
  
 -CORE_HASH="$(get_local_hash /etc/.pihole)"
 +CORE_HASH="$(get_local_hash /opt/etc/.pihole)"
  addOrEditKeyValPair "${VERSION_FILE_TMP}" "CORE_HASH" "${CORE_HASH}"
  
- GITHUB_CORE_VERSION="$(get_remote_version pi-hole "${CORE_BRANCH}")"
+ GITHUB_CORE_VERSION="$(cat <&3)"
 diff --git a/advanced/Scripts/utils.sh b/advanced/Scripts/utils.sh
 index a8a2fe66..332760ea 100755
 --- a/advanced/Scripts/utils.sh
