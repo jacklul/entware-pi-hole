@@ -227,6 +227,19 @@ index 04ce54a5..b5f680f7 100755
  }
  
  if [[ $RET != 0 ]]; then
+diff --git a/test/restart.bats b/test/restart.bats
+index 307edaa1..2c77aa42 100644
+--- a/test/restart.bats
++++ b/test/restart.bats
+@@ -134,7 +134,7 @@ wait_for_blocking() {
+     logsize=$(stat -c%s "$FTL_LOG")
+     run ./pihole-FTL --config dns.expandHosts "$value"
+     assert_success
+-    run ./pihole-FTL wait-for "Parsed config file /etc/pihole/pihole.toml successfully" "$FTL_LOG" 30 "$logsize"
++    run ./pihole-FTL wait-for "Parsed config file /opt/etc/pihole/pihole.toml successfully" "$FTL_LOG" 30 "$logsize"
+     assert_success
+   done
+   run ./pihole-FTL wait-for "dotdoh: DoQ server listening" "$FTL_LOG" 30 "$logsize"
 diff --git a/test/test_final.bats b/test/test_final.bats
 index 3007c80c..a00ca096 100644
 --- a/test/test_final.bats
