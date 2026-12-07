@@ -1,0 +1,12 @@
+diff --git a/pihole b/pihole
+index 3cec1a55..fe315de4 100755
+--- a/pihole
++++ b/pihole
+@@ -1,5 +1,7 @@
+ #!/usr/bin/env bash
+ 
++[ -z "$BASH_VERSION" ] && { echo "This script must be run with Bash."; exit 1; }
++
+ # Pi-hole: A black hole for Internet advertisements
+ # (c) 2017 Pi-hole, LLC (https://pi-hole.net)
+ # Network-wide ad blocking via your own hardware.
