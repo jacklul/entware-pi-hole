@@ -40,7 +40,7 @@ runs:
       id: build
       with:
         max_attempts: 3
-        timeout_minutes: 15
+        timeout_minutes: 20
         command: |
           docker buildx build \
             --platform ${{ inputs.platform }} \
@@ -58,7 +58,7 @@ runs:
       if: inputs.run_tests == 'true' && steps.build.outcome == 'success'
       with:
         max_attempts: 3
-        timeout_minutes: 15
+        timeout_minutes: 30
         command: |
           cd "${{ inputs.context }}"
           docker run --rm \
