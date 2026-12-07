@@ -160,12 +160,16 @@ gravitydb="$(pihole-FTL --config -q files.gravity)"
 
 # Upgrade existing gravity database if needed
 if [ -n "$gravitydb_exists" ]; then
+    echo "  ${INFO} Running gravity database upgrade..."
+
     gravitydb_version="$(gravitydb_version "$gravitydb")"
     bash /opt/share/pihole/gravity.sh --upgrade
 
     # Force gravity update if database version has changed
     [ "$(gravitydb_version "$gravitydb")" != "$gravitydb_version" ] && gravitydb_upgraded=true
 else # Create new gravity database with default blocklists if it doesn't exist
+    echo "  ${INFO} Running gravity database creation..."
+
     bash /opt/share/pihole/gravity.sh --newdb
     bash /opt/share/pihole/gravity.sh --addadlist "https://raw.githubusercontent.com/StevenBlack/hosts/master/hosts"
 fi
@@ -185,6 +189,7 @@ fi
 
 # Run gravity update if the database was upgraded or did not exist
 if [ -n "$gravitydb_upgraded" ] || [ -z "$gravitydb_exists" ]; then
+    echo "  ${INFO} ${COL_BOLD}Running gravity update...${COL_NC}"
     bash /opt/share/pihole/gravity.sh --force
 fi
 
