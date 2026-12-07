@@ -5,7 +5,7 @@
 sync
 
 # Prioritize /opt binaries
-PATH="/opt/sbin:/opt/bin:$PATH:/opt/share/pihole/polyfill"
+export PATH="/opt/sbin:/opt/bin:$PATH:/opt/share/pihole/polyfill"
 
 # Fancy console output
 if [ -f /opt/share/pihole/COL_TABLE ]; then

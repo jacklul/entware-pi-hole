@@ -4,7 +4,7 @@
 [ -n "$PIHOLE_SKIP_DEPS_CHECK" ] && exit 0
 
 # Prioritize /opt binaries
-PATH="/opt/sbin:/opt/bin:$PATH"
+export PATH="/opt/sbin:/opt/bin:$PATH"
 
 # Some of these commands might be missing depending on the system
 # so we check if they exist and then prompt the user to install them.
