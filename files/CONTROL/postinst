@@ -89,6 +89,12 @@ fi
 # Remove obsolete logrotate state file if it exists
 [ -f /opt/etc/pihole/logrotate.state ] && rm -f /opt/etc/pihole/logrotate.state
 
+# Make sure /opt/tmp is world writable
+if [ "$(stat -c '%a' /opt/tmp)" != "777" ]; then
+    echo "  ${INFO} ${COL_BOLD}${COL_YELLOW}Entware's temporary directory is not world-writable - setting permissions to 777!${COL_NC}"
+    chmod 777 /opt/tmp
+fi
+
 # Show a warning when root user is not called 'root' and update the crontab file
 root_user="$(id -nu 0 2> /dev/null)"
 if [ "$root_user" != "root" ]; then
