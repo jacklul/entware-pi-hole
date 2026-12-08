@@ -106,17 +106,15 @@ fi
 
 # Set random gravity update and updatechecker times
 if [ -f /opt/etc/cron.d/pihole ] && grep -q "59 1 \|59 17 " /opt/etc/cron.d/pihole; then
-    echo "  ${INFO} Setting random times for gravity updates and update checks..."
-
     ga_time_h="$(random_number 3 4)"
     ga_time_m="$(random_number 1 58)"
     sed "s/59 1 /$ga_time_m $ga_time_h /" -i /opt/etc/cron.d/pihole
-    echo "  ${INFO} Gravity update time: ${COL_CYAN}$(add_leading_zero "$ga_time_h"):$(add_leading_zero "$ga_time_m")${COL_NC}"
 
     uc_time_h="$(random_number 12 19)"
     uc_time_m="$(random_number 1 58)"
     sed "s/59 17 /$uc_time_m $uc_time_h /" -i /opt/etc/cron.d/pihole
-    echo "  ${INFO} Update checker time: ${COL_CYAN}$(add_leading_zero "$uc_time_h"):$(add_leading_zero "$uc_time_m")${COL_NC}"
+
+    echo "  ${INFO} Setting random times for gravity updates (${COL_CYAN}$(add_leading_zero "$ga_time_h"):$(add_leading_zero "$ga_time_m")${COL_NC}) and update checks (${COL_CYAN}$(add_leading_zero "$uc_time_h"):$(add_leading_zero "$uc_time_m")${COL_NC})..."
 
     reload_crond=true
 fi
