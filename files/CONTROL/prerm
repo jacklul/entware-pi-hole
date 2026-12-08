@@ -12,7 +12,7 @@ if [ -f /opt/etc/init.d/S65pihole-FTL ] && /opt/etc/init.d/S65pihole-FTL check |
 fi
 
 # Create Teleporter backup
-if [ -f /opt/bin/pihole-FTL ]; then
+if [ -f /opt/bin/pihole-FTL ] && [ -f /opt/etc/pihole/pihole.toml ]; then
     echo "Creating Teleporter backup..."
     cd /opt/tmp || exit 1
     /opt/bin/pihole-FTL --teleporter || true
