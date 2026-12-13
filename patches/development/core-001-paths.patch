@@ -603,3 +603,12 @@ index 4bb7d5e5..fcc988ad 100755
      exit 0
    elif [[ "${1}" == "off" ]]; then
      # Disable logging
+@@ -362,7 +362,7 @@ statusFunc() {
+   # needs no password prompt (in a subshell, as the API functions may exit)
+   data=$(
+     TestAPIAvailability > /dev/null
+-    if [[ "${needAuth}" == false ]] || [[ -r /etc/pihole/cli_pw && -s /etc/pihole/cli_pw ]]; then
++    if [[ "${needAuth}" == false ]] || [[ -r /opt/etc/pihole/cli_pw && -s /opt/etc/pihole/cli_pw ]]; then
+       LoginAPI > /dev/null
+       GetFTLData "dns/blocking"
+       LogoutAPI > /dev/null
