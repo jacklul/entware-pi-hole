@@ -1,0 +1,28 @@
+Package: pi-hole
+Version: 2026.11.12-1
+Depends: bash, bind-dig, ca-bundle, coreutils-cut, coreutils-id, coreutils-install, coreutils-ls, coreutils-mktemp, coreutils-printf, coreutils-seq, coreutils-sha1sum, coreutils-sleep, coreutils-stat, coreutils-stty, coreutils-tee, coreutils-timeout, coreutils-tr, coreutils-tty, coreutils-whoami, cron, curl, findutils, gawk, git-http, grep, iputils-ping, jq, libcap-bin, logrotate, lscpu, ncurses-bin, nonroot, rev, sed, ss
+License: EUPL-1.2
+Section: net
+URL: https://github.com/pi-hole/pi-hole
+Architecture: aarch64-3.10
+Installed-Size: 39925760
+Filename: pi-hole_2026.11.12-1_aarch64-3.10.ipk
+Size: 16330461
+SHA256sum: fe8669de8b9db70abfe34cb32ab514d24ad39fa6f3345174afd221ba0dde794f
+Description:  The Pi-hole is a DNS sinkhole that protects your devices from unwanted content without installing any client-side software.
+ This is an unofficial package not supported by the Pi-hole developers!
+
+Package: pi-hole-dev
+Version: 2026.12.17-035755-5d5851de
+Depends: bash, bind-dig, ca-bundle, coreutils-cut, coreutils-id, coreutils-install, coreutils-ls, coreutils-mktemp, coreutils-printf, coreutils-seq, coreutils-sha1sum, coreutils-sleep, coreutils-stat, coreutils-stty, coreutils-tee, coreutils-timeout, coreutils-tr, coreutils-tty, coreutils-whoami, cron, curl, findutils, gawk, git-http, grep, iputils-ping, jq, libcap-bin, logrotate, lscpu, ncurses-bin, nonroot, rev, sed, ss
+License: EUPL-1.2
+Section: net
+URL: https://github.com/pi-hole/pi-hole
+Architecture: aarch64-3.10
+Installed-Size: 32931840
+Filename: pi-hole-dev_2026.12.17-035755-5d5851de_aarch64-3.10.ipk
+Size: 18805354
+SHA256sum: 550c6983599556fa04678e22b46589d36eb27a93eb43ff4b015b1f8250d426e4
+Description:  The Pi-hole is a DNS sinkhole that protects your devices from unwanted content without installing any client-side software.
+ This is an unofficial package not supported by the Pi-hole developers!
+
