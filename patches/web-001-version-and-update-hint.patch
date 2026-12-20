@@ -25,7 +25,7 @@ index 63197d35..171ab748 100644
 +      },
        {
          name: "Core",
-         local: version.core.local.version || "N/A",
+         local: utils.escapeHtml(version.core.local.version) || "N/A",
 @@ -521,7 +531,7 @@ function updateVersionInfo() {
      ];
  

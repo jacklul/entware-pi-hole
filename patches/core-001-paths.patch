@@ -52,14 +52,14 @@ index 8c930f04..efb9dab1 100755
 @@ -20,13 +20,13 @@ source "${apifile}"
  # Determine database location
  DBFILE=$(getFTLConfigValue "files.database")
- if [ -z "$DBFILE" ]; then
+ if [ -z "${DBFILE}" ]; then
 -    DBFILE="/etc/pihole/pihole-FTL.db"
 +    DBFILE="/opt/etc/pihole/pihole-FTL.db"
  fi
  
  # Determine gravity database location
  GRAVITYDB=$(getFTLConfigValue "files.gravity")
- if [ -z "$GRAVITYDB" ]; then
+ if [ -z "${GRAVITYDB}" ]; then
 -    GRAVITYDB="/etc/pihole/gravity.db"
 +    GRAVITYDB="/opt/etc/pihole/gravity.db"
  fi
@@ -163,7 +163,7 @@ index 7c558127..d2942f01 100755
 +    TEMPLOG=$(mktemp /opt/tmp/pihole_temp.XXXXXX)
      # Open handle 3 for templog
      # https://stackoverflow.com/questions/18460186/writing-outputs-to-log-file-and-console
-     exec 3>"$TEMPLOG"
+     exec 3>"${TEMPLOG}"
 diff --git a/advanced/Scripts/piholeLogFlush.sh b/advanced/Scripts/piholeLogFlush.sh
 index 34d96318..b4ffc79b 100755
 --- a/advanced/Scripts/piholeLogFlush.sh
@@ -186,17 +186,17 @@ index 34d96318..b4ffc79b 100755
 @@ -24,15 +24,15 @@ source "${utilsfile}"
  # Determine log file location
  LOGFILE=$(getFTLConfigValue "files.log.dnsmasq")
- if [ -z "$LOGFILE" ]; then
+ if [ -z "${LOGFILE}" ]; then
 -    LOGFILE="/var/log/pihole/pihole.log"
 +    LOGFILE="/opt/var/log/pihole/pihole.log"
  fi
  FTLFILE=$(getFTLConfigValue "files.log.ftl")
- if [ -z "$FTLFILE" ]; then
+ if [ -z "${FTLFILE}" ]; then
 -    FTLFILE="/var/log/pihole/FTL.log"
 +    FTLFILE="/opt/var/log/pihole/FTL.log"
  fi
  WEBFILE=$(getFTLConfigValue "files.log.webserver")
- if [ -z "$WEBFILE" ]; then
+ if [ -z "${WEBFILE}" ]; then
 -    WEBFILE="/var/log/pihole/webserver.log"
 +    WEBFILE="/opt/var/log/pihole/webserver.log"
  fi
@@ -268,7 +268,16 @@ index b325ee9c..c1efe13b 100755
 
  # Assemble the versions file in a temporary file next to it and move it into
  # place at the very end of this script, so readers never see a half-written
-@@ -68,13 +68,13 @@ fi
+@@ -98,7 +98,7 @@ fi
+ # The remote lookups are network bound. Start all of them now, in the background,
+ # so they run concurrently instead of one after another, and collect their
+ # results (file descriptors 3 to 8) when the values are needed below.
+-CORE_BRANCH="$(get_local_branch /etc/.pihole)"
++CORE_BRANCH="$(get_local_branch /opt/etc/.pihole)"
+ WEB_BRANCH="$(get_local_branch "${ADMIN_INTERFACE_DIR}")"
+ FTL_BRANCH="$(pihole-FTL branch)"
+ exec 3< <(get_remote_version pi-hole "${CORE_BRANCH}")
+@@ -110,12 +110,12 @@ exec 8< <(get_remote_hash FTL "${FTL_BRANCH}")
  
  # get Core versions
  
@@ -276,15 +285,13 @@ index b325ee9c..c1efe13b 100755
 +CORE_VERSION="$(get_local_version /opt/etc/.pihole)"
  addOrEditKeyValPair "${VERSION_FILE_TMP}" "CORE_VERSION" "${CORE_VERSION}"
  
--CORE_BRANCH="$(get_local_branch /etc/.pihole)"
-+CORE_BRANCH="$(get_local_branch /opt/etc/.pihole)"
  addOrEditKeyValPair "${VERSION_FILE_TMP}" "CORE_BRANCH" "${CORE_BRANCH}"
  
 -CORE_HASH="$(get_local_hash /etc/.pihole)"
 +CORE_HASH="$(get_local_hash /opt/etc/.pihole)"
  addOrEditKeyValPair "${VERSION_FILE_TMP}" "CORE_HASH" "${CORE_HASH}"
  
- GITHUB_CORE_VERSION="$(get_remote_version pi-hole "${CORE_BRANCH}")"
+ GITHUB_CORE_VERSION="$(cat <&3)"
 diff --git a/advanced/Scripts/utils.sh b/advanced/Scripts/utils.sh
 index a8a2fe66..332760ea 100755
 --- a/advanced/Scripts/utils.sh
@@ -323,6 +330,19 @@ index ed11b61a..b27bd6e5 100644
 +++ b/advanced/Templates/gravity_copy.sql
 @@ -1,6 +1,6 @@
  .timeout 30000
+ 
+-ATTACH DATABASE '/etc/pihole/gravity.db' AS OLD;
++ATTACH DATABASE '/opt/etc/pihole/gravity.db' AS OLD;
+ 
+ BEGIN TRANSACTION;
+ 
+diff --git a/advanced/Templates/gravity_resync.sql b/advanced/Templates/gravity_resync.sql
+index e023f8fc..2b4ab27e 100644
+--- a/advanced/Templates/gravity_resync.sql
++++ b/advanced/Templates/gravity_resync.sql
+@@ -2,7 +2,7 @@
+ 
+ PRAGMA foreign_keys=OFF;
  
 -ATTACH DATABASE '/etc/pihole/gravity.db' AS OLD;
 +ATTACH DATABASE '/opt/etc/pihole/gravity.db' AS OLD;
@@ -449,7 +469,7 @@ index 318107c1..1f2f0a34 100755
  
  # We clone (or update) two git repositories during the install. This helps to make sure that we always have the latest versions of the relevant files.
  # web is used to set up the Web admin interface.
-@@ -86,13 +86,13 @@ PI_HOLE_LOCAL_REPO="/etc/.pihole"
+@@ -86,14 +86,14 @@ PI_HOLE_LOCAL_REPO="/etc/.pihole"
  # List of pihole scripts, stored in an array
  PI_HOLE_FILES=(list piholeDebug piholeLogFlush setupLCD update version gravity uninstall webpage)
  # This directory is where the Pi-hole scripts will be installed
@@ -462,8 +482,8 @@ index 318107c1..1f2f0a34 100755
  PI_HOLE_V6_CONFIG="${PI_HOLE_CONFIG_DIR}/pihole.toml"
  fresh_install=true
  
--adlistFile="/etc/pihole/adlists.list"
-+adlistFile="/opt/etc/pihole/adlists.list"
+ # an array to store blocklists that the user selects during the installation process.
+ BLOCKLISTS=()
  # Pi-hole needs an IP address; to begin, these variables are empty since we don't know what the IP is until this script can run
  IPV4_ADDRESS=
  IPV6_ADDRESS=
@@ -474,8 +494,8 @@ index 318107c1..1f2f0a34 100755
 -V6_CONF_MIGRATION_DIR="/etc/pihole/migration_backup_v6"
 +V6_CONF_MIGRATION_DIR="/opt/etc/pihole/migration_backup_v6"
  
- if [ -z "${USER}" ]; then
-     USER="$(id -un)"
+ # dialog dimensions: Let dialog handle appropriate sizing.
+ r=20
 diff --git a/gravity.sh b/gravity.sh
 index 71f428fb..d96c040c 100755
 --- a/gravity.sh
@@ -494,7 +514,7 @@ index 71f428fb..d96c040c 100755
  # Source utils.sh for GetFTLConfigValue
  utilsfile="${PI_HOLE_SCRIPT_DIR}/utils.sh"
  # shellcheck source=./advanced/Scripts/utils.sh
-@@ -30,12 +30,12 @@ coltable="${PI_HOLE_SCRIPT_DIR}/COL_TABLE"
+@@ -30,19 +30,19 @@ coltable="${PI_HOLE_SCRIPT_DIR}/COL_TABLE"
  # shellcheck source=./advanced/Scripts/COL_TABLE
  . "${coltable}"
  # shellcheck source=./advanced/Scripts/database_migration/gravity-db.sh
@@ -508,20 +528,16 @@ index 71f428fb..d96c040c 100755
 -piholeDir="/etc/${basename}"
 +piholeDir="/opt/etc/${basename}"
  
- # Legacy (pre v5.0) list file locations
- whitelistFile="${piholeDir}/whitelist.txt"
-@@ -38,11 +38,11 @@ blacklistFile="${piholeDir}/blacklist.txt"
- regexFile="${piholeDir}/regex.list"
- adListFile="${piholeDir}/adlists.list"
- 
 -piholeGitDir="/etc/.pihole"
 +piholeGitDir="/opt/share/pihole"
  GRAVITYDB=$(getFTLConfigValue files.gravity)
  GRAVITY_TMPDIR=$(getFTLConfigValue files.gravity_tmp)
 -gravityDBschema="${piholeGitDir}/advanced/Templates/gravity.db.sql"
 -gravityDBcopy="${piholeGitDir}/advanced/Templates/gravity_copy.sql"
+-gravityDBresync="${piholeGitDir}/advanced/Templates/gravity_resync.sql"
 +gravityDBschema="${piholeGitDir}/gravity.db.sql"
 +gravityDBcopy="${piholeGitDir}/gravity_copy.sql"
++gravityDBresync="${piholeGitDir}/gravity_resync.sql"
  
  domainsExtension="domains"
  curl_connect_timeout=10
@@ -587,3 +603,12 @@ index 4bb7d5e5..fcc988ad 100755
      exit 0
    elif [[ "${1}" == "off" ]]; then
      # Disable logging
+@@ -362,7 +362,7 @@ statusFunc() {
+   # needs no password prompt (in a subshell, as the API functions may exit)
+   data=$(
+     TestAPIAvailability > /dev/null
+-    if [[ "${needAuth}" == false ]] || [[ -r /etc/pihole/cli_pw && -s /etc/pihole/cli_pw ]]; then
++    if [[ "${needAuth}" == false ]] || [[ -r /opt/etc/pihole/cli_pw && -s /opt/etc/pihole/cli_pw ]]; then
+       LoginAPI > /dev/null
+       GetFTLData "dns/blocking"
+       LogoutAPI > /dev/null

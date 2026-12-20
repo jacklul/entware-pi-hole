@@ -224,9 +224,9 @@ index 6a1c13f9..7e10d156 100644
 --- a/test/test_final.bats
 +++ b/test/test_final.bats
 @@ -46,7 +46,7 @@ load 'bats_helper.bash'
-   # pytest: 3x pihole.toml writes (v5 Teleporter import migration, restart + ZIP restore)
-   # pytest: 4x pihole.toml writes (v5 setupVars.conf import twice, migration + restart each)
    # pytest: 6x pihole.toml writes (v5 Teleporter import: migration, restart and restoring the config, twice)
+   # restart.bats: 6x pihole.toml writes (blocking disabled permanently + enabled again, three times)
+   # restart.bats: 2x pihole.toml writes (webserver.tls.cert set + restore around a certificate renewal, skipped on riscv64)
 -  run bash -c 'grep -c "INFO: Config file written to /etc/pihole/pihole.toml" /var/log/pihole/FTL.log'
 +  run bash -c 'grep -c "INFO: Config file written to /opt/etc/pihole/pihole.toml" /var/log/pihole/FTL.log'
    printf "pihole.toml write count: %s\n" "${lines[0]}"
@@ -247,7 +247,7 @@ index 6a1c13f9..7e10d156 100644
 -  run bash -c 'grep -c "DEBUG_CONFIG: HOSTS file written to /etc/pihole/hosts/custom.list" /var/log/pihole/FTL.log'
 +  run bash -c 'grep -c "DEBUG_CONFIG: HOSTS file written to /opt/etc/pihole/hosts/custom.list" /var/log/pihole/FTL.log'
    printf "custom.list write count: %s\n" "${lines[0]}"
-   # On RISCV64, pytest is skipped, so only BATS writes occur (7x)
+   # On RISCV64, pytest is skipped, so only BATS writes occur (9x)
    # Otherwise, pytest dns/hosts config array PUT + DELETE add 2 more, and
 @@ -234,12 +234,12 @@ load 'bats_helper.bash'
  
@@ -289,6 +289,15 @@ index 6a1c13f9..7e10d156 100644
    fi
    printf "%s\n" "${output}"
    assert_line --regexp '^1 pipe:'
+@@ -457,7 +457,7 @@ first_start_stop() {
+   [[ "${dns}" == "status: NOERROR" ]]
+   [[ "${level}" == "2" ]]
+   [[ "${upstreams}" == '["127.0.0.1#5555","127.0.0.2"]' ]]
+-  [[ "${tmp_db}" == "/etc/pihole/pihole-tmp.db" ]]
++  [[ "${tmp_db}" == "/opt/etc/pihole/pihole-tmp.db" ]]
+   [[ "${forced}" == "true" && "${unforced}" == "false" ]]
+   # pihole-FTL --config still shows the plain defaults without a file
+   [[ "${first_start_cli}" == "53" ]]
 diff --git a/test/test_suite.bats b/test/test_suite.bats
 index 081030f8..ed295e68 100644
 --- a/test/test_suite.bats
@@ -347,7 +356,7 @@ index 081030f8..ed295e68 100644
    assert_failure 3
  
    run bash -c './pihole-FTL --config webserver.api.excludeClients "[\".*\",\"$$$\",\"[[[\"]"'
-@@ -1915,21 +1915,21 @@ setup() {
+@@ -1904,8 +1904,8 @@ except socket.timeout:
    assert_success
  
    # The certificate is written with its private key, so it stays out of the webroot
@@ -356,6 +365,53 @@ index 081030f8..ed295e68 100644
 +  run bash -c './pihole-FTL --config -t webserver.tls.cert /opt/share/pihole/www/tls.pem'
 +  assert_line --index 0 'Invalid value: webserver.tls.cert ("/opt/share/pihole/www/tls.pem") must not be inside webserver.paths.webroot ("/opt/share/pihole/www")'
    assert_failure 3
+ }
+ 
+@@ -2166,11 +2166,11 @@ setup() {
+-@test "A root config change does not write through a symlink in /etc/pihole" {
++@test "A root config change does not write through a symlink in /opt/etc/pihole" {
+   echo "untouched" > /tmp/link-target
+   rm -f /tmp/backup-target
+ 
+   # An invalid value writes dnsmasq.conf.temp and quotes its offending line
+-  ln -sf /tmp/link-target /etc/pihole/dnsmasq.conf.temp
++  ln -sf /tmp/link-target /opt/etc/pihole/dnsmasq.conf.temp
+   run bash -c './pihole-FTL --config dns.revServers "[\"true,1.1.1.1,def,ghi\"]"'
+-  assert_line --regexp --index 0 'New dnsmasq configuration is not valid \(.+ at line [[:digit:]]+ of /etc/pihole/dnsmasq.conf.temp: "rev-server=1.1.1.1,def"\), config remains unchanged'
++  assert_line --regexp --index 0 'New dnsmasq configuration is not valid \(.+ at line [[:digit:]]+ of /opt/etc/pihole/dnsmasq.conf.temp: "rev-server=1.1.1.1,def"\), config remains unchanged'
+   assert_failure 3
+   run cat /tmp/link-target
+   assert_output "untouched"
+@@ -2177,17 +2177,17 @@ setup() {
+ 
+   # A valid one writes custom.list.tmp and the first config backup
+-  ln -sf /tmp/link-target /etc/pihole/custom.list.tmp
+-  ln -sf /tmp/backup-target /etc/pihole/config_backups/pihole.toml.1
++  ln -sf /tmp/link-target /opt/etc/pihole/custom.list.tmp
++  ln -sf /tmp/backup-target /opt/etc/pihole/config_backups/pihole.toml.1
+   logsize_before=$(stat -c%s /var/log/pihole/FTL.log)
+   run ./pihole-FTL --config dns.hosts '[ "1.1.1.1 abc-custom.com def-custom.de" ]'
+   assert_success
+-  run bash -c "./pihole-FTL wait-for 'HOSTS file written to /etc/pihole/hosts/custom.list' /var/log/pihole/FTL.log 5 $logsize_before"
++  run bash -c "./pihole-FTL wait-for 'HOSTS file written to /opt/etc/pihole/hosts/custom.list' /var/log/pihole/FTL.log 5 $logsize_before"
+   assert_success
+   run cat /tmp/link-target
+   assert_output "untouched"
+   run test -e /tmp/backup-target
+   assert_failure
+-  run test -L /etc/pihole/config_backups/pihole.toml.1
++  run test -L /opt/etc/pihole/config_backups/pihole.toml.1
+   assert_failure
+ 
+   # Restore the shipped value for the tests that follow
+@@ -2194,21 +2194,21 @@ setup() {
+   logsize_before=$(stat -c%s /var/log/pihole/FTL.log)
+   run ./pihole-FTL --config dns.hosts '[ "1.1.1.1 abc-custom.com def-custom.de", "2.2.2.2 äste.com steä.com" ]'
+   assert_success
+-  run bash -c "./pihole-FTL wait-for 'HOSTS file written to /etc/pihole/hosts/custom.list' /var/log/pihole/FTL.log 5 $logsize_before"
++  run bash -c "./pihole-FTL wait-for 'HOSTS file written to /opt/etc/pihole/hosts/custom.list' /var/log/pihole/FTL.log 5 $logsize_before"
+   assert_success
+   rm -f /tmp/link-target /tmp/backup-target
  }
  
  @test "files.tmp_db cannot name a file Pi-hole keeps" {
@@ -394,7 +450,7 @@ index 081030f8..ed295e68 100644
    assert_failure 3
    rm -f /tmp/webroot-link
  
-@@ -1954,7 +1954,7 @@ setup() {
+@@ -2262,27 +2262,27 @@ setup() {
    rm -f /var/www/webroot-ok
  
    run bash -c './pihole-FTL --config webserver.paths.webroot'
@@ -402,7 +458,34 @@ index 081030f8..ed295e68 100644
 +  assert_line --index 0 '/opt/share/pihole/www'
  }
  
- @test "DNS hosts sanitization: Whitespace is normalized when saving" {
+ @test "Config validation: a path not created yet is judged by where its parent leads" {
+   # /proc/self/root leads to /, so the file would be created in the webroot
+-  run bash -c './pihole-FTL --config -t files.log.ftl /proc/self/root/var/www/html/FTL.lp'
+-  assert_line --index 0 'Invalid value: files.log.ftl ("/proc/self/root/var/www/html/FTL.lp") must not be inside webserver.paths.webroot ("/var/www/html")'
++  run bash -c './pihole-FTL --config -t files.log.ftl /proc/self/root/opt/share/pihole/www/html/FTL.lp'
++  assert_line --index 0 'Invalid value: files.log.ftl ("/proc/self/root/opt/share/pihole/www/html/FTL.lp") must not be inside webserver.paths.webroot ("/opt/share/pihole/www")'
+   assert_failure 3
+ 
+   # The same with a directory that does not exist yet either
+-  run bash -c './pihole-FTL --config -t files.pcap /proc/self/root/var/www/html/new/dump.pcap'
+-  assert_line --index 0 'Invalid value: files.pcap ("/proc/self/root/var/www/html/new/dump.pcap") must not be inside webserver.paths.webroot ("/var/www/html")'
++  run bash -c './pihole-FTL --config -t files.pcap /proc/self/root/opt/share/pihole/www/new/dump.pcap'
++  assert_line --index 0 'Invalid value: files.pcap ("/proc/self/root/opt/share/pihole/www/new/dump.pcap") must not be inside webserver.paths.webroot ("/opt/share/pihole/www")'
+   assert_failure 3
+ 
+   # Outside the webroot, the same spelling stays configurable
+-  run bash -c './pihole-FTL --config -t files.log.ftl /proc/self/root/var/log/pihole/FTL-new.log'
++  run bash -c './pihole-FTL --config -t files.log.ftl /proc/self/root/opt/var/log/pihole/FTL-new.log'
+   assert_success
+ 
+   # A new document root is checked against the configuration directory alike
+-  run bash -c './pihole-FTL --config -t webserver.paths.webroot /proc/self/root/etc/pihole/web'
+-  assert_line --index 0 'Invalid value: webserver.paths.webroot: "/proc/self/root/etc/pihole/web" resolves to "/etc/pihole/web", which must not be "/" or overlap Pi-hole'"'"'s configuration directory ("/etc/pihole")'
++  run bash -c './pihole-FTL --config -t webserver.paths.webroot /proc/self/root/opt/etc/pihole/web'
++  assert_line --index 0 'Invalid value: webserver.paths.webroot: "/proc/self/root/opt/etc/pihole/web" resolves to "/etc/pihole/web", which must not be "/" or overlap Pi-hole'"'"'s configuration directory ("/opt/etc/pihole")'
+   assert_failure 3
+ }
+ 
 @@ -1964,7 +1964,7 @@ setup() {
    assert_success
  
@@ -421,31 +504,6 @@ index 081030f8..ed295e68 100644
    assert_success
  
    # Check that the sanitized entries are properly formatted
-@@ -2202,15 +2202,15 @@ setup() {
- #  printf "%s\n" "${lines[@]}"
- #  assert_success
-   run bash -c "./pihole-FTL --teleporter ${filename}"
--  assert_line --index -9 "Imported etc/pihole/pihole.toml"
--  assert_line --index -8 "Imported etc/pihole/dhcp.leases"
--  assert_line --index -7 "Imported etc/pihole/gravity.db->group"
--  assert_line --index -6 "Imported etc/pihole/gravity.db->adlist"
--  assert_line --index -5 "Imported etc/pihole/gravity.db->adlist_by_group"
--  assert_line --index -4 "Imported etc/pihole/gravity.db->domainlist"
--  assert_line --index -3 "Imported etc/pihole/gravity.db->domainlist_by_group"
--  assert_line --index -2 "Imported etc/pihole/gravity.db->client"
--  assert_line --index -1 "Imported etc/pihole/gravity.db->client_by_group"
-+  assert_line --index -9 "Imported opt/etc/pihole/pihole.toml"
-+  assert_line --index -8 "Imported opt/etc/pihole/dhcp.leases"
-+  assert_line --index -7 "Imported opt/etc/pihole/gravity.db->group"
-+  assert_line --index -6 "Imported opt/etc/pihole/gravity.db->adlist"
-+  assert_line --index -5 "Imported opt/etc/pihole/gravity.db->adlist_by_group"
-+  assert_line --index -4 "Imported opt/etc/pihole/gravity.db->domainlist"
-+  assert_line --index -3 "Imported opt/etc/pihole/gravity.db->domainlist_by_group"
-+  assert_line --index -2 "Imported opt/etc/pihole/gravity.db->client"
-+  assert_line --index -1 "Imported opt/etc/pihole/gravity.db->client_by_group"
-   assert_success
-   run bash -c "rm ${filename}"
- }
 @@ -2232,9 +2232,9 @@ setup() {
  
  
@@ -458,86 +516,14 @@ index 081030f8..ed295e68 100644
    assert_success
    run bash -c 'grep -F "Webserver option 2/15: listening_ports=80o,443os,[::]:80o,[::]:443os" /var/log/pihole/FTL.log'
    assert_success
-diff --git a/test/api/libs/responseVerifyer.py b/test/api/libs/responseVerifyer.py
-index 50a5c1c9..e2381e24 100644
---- a/test/api/libs/responseVerifyer.py
-+++ b/test/api/libs/responseVerifyer.py
-@@ -23,8 +23,8 @@ class ResponseVerifyer():
- 
- 	# Translate between OpenAPI and Python types
- 	YAML_TYPES = { "string": [str], "integer": [int], "number": [int, float], "boolean": [bool], "array": [list] }
--	TELEPORTER_FILES_EXPORT = ["etc/pihole/gravity.db", "etc/pihole/pihole.toml", "etc/pihole/pihole-FTL.db", "etc/hosts"]
--	TELEPORTER_FILES_IMPORT = ['etc/pihole/pihole.toml', 'etc/pihole/dhcp.leases', 'etc/pihole/gravity.db->group', 'etc/pihole/gravity.db->adlist', 'etc/pihole/gravity.db->adlist_by_group', 'etc/pihole/gravity.db->domainlist', 'etc/pihole/gravity.db->domainlist_by_group', 'etc/pihole/gravity.db->client', 'etc/pihole/gravity.db->client_by_group' ]
-+	TELEPORTER_FILES_EXPORT = ["opt/etc/pihole/gravity.db", "opt/etc/pihole/pihole.toml", "opt/etc/pihole/pihole-FTL.db", "opt/etc/hosts"]
-+	TELEPORTER_FILES_IMPORT = ['opt/etc/pihole/pihole.toml', 'opt/etc/pihole/dhcp.leases', 'opt/etc/pihole/gravity.db->group', 'opt/etc/pihole/gravity.db->adlist', 'opt/etc/pihole/gravity.db->adlist_by_group', 'opt/etc/pihole/gravity.db->domainlist', 'opt/etc/pihole/gravity.db->domainlist_by_group', 'opt/etc/pihole/gravity.db->client', 'opt/etc/pihole/gravity.db->client_by_group' ]
- 
- 	auth_method = "?"
- 	teleporter_archive = None
-@@ -187,7 +187,7 @@ class ResponseVerifyer():
- 					for expected_file in self.TELEPORTER_FILES_EXPORT:
- 						if expected_file not in zipfile_obj.namelist():
- 							self.errors.append("File " + expected_file + " is missing in received archive.")
--					pihole_toml = zipfile_obj.read("etc/pihole/pihole.toml")
-+					pihole_toml = zipfile_obj.read("opt/etc/pihole/pihole.toml")
- 					if not pihole_toml.startswith(b"# Pi-hole configuration file (v"):
- 						self.errors.append("Received ZIP file's pihole.toml starts with wrong header")
- 				except Exception as err:
-diff --git a/test/api/test_n_teleporter_validation.py b/test/api/test_n_teleporter_validation.py
-index b38af0f3..85d53433 100644
---- a/test/api/test_n_teleporter_validation.py
-+++ b/test/api/test_n_teleporter_validation.py
-@@ -33,8 +33,8 @@ import pytest
- 
- from libs.FTLAPI import AuthenticationMethods
- 
--PIHOLE_TOML = "/etc/pihole/pihole.toml"
--FTL_LOG = "/var/log/pihole/FTL.log"
-+PIHOLE_TOML = "/opt/etc/pihole/pihole.toml"
-+FTL_LOG = "/opt/var/log/pihole/FTL.log"
- RESTART_MARKER = "CLI password set and stored in file"
- STARTED_MARKER = "########## FTL started on"
- 
-@@ -73,7 +73,7 @@ def _archive(toml_text: str) -> bytes:
-     """Pack a pihole.toml into a Teleporter ZIP archive."""
-     buf = io.BytesIO()
-     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
--        zf.writestr("etc/pihole/pihole.toml", toml_text)
-+        zf.writestr("opt/etc/pihole/pihole.toml", toml_text)
-     return buf.getvalue()
- 
- 
-@@ -178,7 +178,7 @@ def test_migrated_value_is_validated(ftl):
- # API either, otherwise the archive would be the way around that restriction.
- LOCKED_ITEMS = [
-     ("dnsmasq_lines", '[ "log-queries" ]', "misc.dnsmasq_lines"),
--    ("advancedOpts", '[ "put_delete_auth_file", "/etc/pihole/pihole.toml" ]',
-+    ("advancedOpts", '[ "put_delete_auth_file", "/opt/etc/pihole/pihole.toml" ]',
-      "webserver.advancedOpts"),
-     # Relocating the document root is host-only; "/" would serve the filesystem
-     ("webroot", '"/"', "webserver.paths.webroot"),
-diff --git a/test/test_final.bats b/test/test_final.bats
-index feb64f1e..107ce0a8 100644
---- a/test/test_final.bats
-+++ b/test/test_final.bats
-@@ -457,7 +457,7 @@ first_start_stop() {
-   [[ "${dns}" == "status: NOERROR" ]]
-   [[ "${level}" == "2" ]]
-   [[ "${upstreams}" == '["127.0.0.1#5555","127.0.0.2"]' ]]
--  [[ "${tmp_db}" == "/etc/pihole/pihole-tmp.db" ]]
-+  [[ "${tmp_db}" == "/opt/etc/pihole/pihole-tmp.db" ]]
-   [[ "${forced}" == "true" && "${unforced}" == "false" ]]
-   # pihole-FTL --config still shows the plain defaults without a file
-   [[ "${first_start_cli}" == "53" ]]
-diff --git a/test/test_final.bats b/test/test_final.bats
-index feb64f1e..5d3691ff 100644
---- a/test/test_final.bats
-+++ b/test/test_final.bats
-@@ -55,7 +55,7 @@ load 'bats_helper.bash'
-   if [[ "${CI_ARCH}" == "linux/riscv64" ]]; then
-       assert_line --index 0 "8"
-   else
--    [[ ${lines[0]} == "50" ]]
-+    [[ ${lines[0]} == "51" ]]
-   fi
-   # CLI password set/remove trigger inotify reload but result in
-   # "pihole.toml unchanged" as the in-memory config already matches
+@@ -2601,8 +2601,8 @@ with zipfile.ZipFile(sys.argv[1]) as zin, zipfile.ZipFile(sys.argv[1] + ".db.zip
+             zout.writestr(item, zin.read(item))
+ EOF
+   run bash -c "FTLCONF_files_gravity=\"/tmp/grav'ity.db\" ./pihole-FTL --teleporter ${filename}.db.zip"
+-  assert_line --index -7 "Imported tmp/grav'ity.db->group"
+-  assert_line --index -1 "Imported tmp/grav'ity.db->client_by_group"
++  assert_line --index -7 "Imported etc/pihole/gravity.db->group"
++  assert_line --index -1 "Imported etc/pihole/gravity.db->client_by_group"
+   refute_output --partial "Imported etc/pihole/pihole.toml"
+   assert_success
+   run bash -c "rm ${filename} ${filename}.db.zip \"/tmp/grav'ity.db\""
