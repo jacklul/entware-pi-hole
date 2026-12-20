@@ -381,6 +381,30 @@ index 4f83add0..a8be2c9e 100644
  		     daemon->log_file);
  	}
        if (own_file)
+diff --git a/src/dnsmasq/landlock.c b/src/dnsmasq/landlock.c
+index f5817eff..41f9964b 100644
+--- a/src/dnsmasq/landlock.c
++++ b/src/dnsmasq/landlock.c
+@@ -203,7 +203,7 @@ int landlock_sandbox(void)
+ 
+   allow("/dev/null", LL_FS_READ_FILE | LL_FS_WRITE_FILE, 0);
+   /* localtime() re-checks the zone file when log lines are written. */
+-  allow("/etc/localtime", LL_FS_READ_FILE, 1);
++  allow("/opt/etc/localtime", LL_FS_READ_FILE, 1);
+ #ifdef LOCALEDIR
+   allow(LOCALEDIR, LL_FS_READ_FILE | LL_FS_READ_DIR, 0);
+ #endif
+@@ -265,8 +265,8 @@ int landlock_sandbox(void)
+ #ifdef HAVE_DBUS
+   if (option_bool(OPT_DBUS))
+     {
+-      allow("/etc/machine-id", LL_FS_READ_FILE, 0);
+-      allow("/var/lib/dbus/machine-id", LL_FS_READ_FILE, 0);
++      allow("/opt/etc/machine-id", LL_FS_READ_FILE, 0);
++      allow("/opt/var/lib/dbus/machine-id", LL_FS_READ_FILE, 0);
+     }
+ #endif
+ 
 diff --git a/src/lua/CMakeLists.txt b/src/lua/CMakeLists.txt
 index 90ddda91..20586468 100644
 --- a/src/lua/CMakeLists.txt
@@ -408,16 +432,26 @@ index ba80d72c..0f9c80dd 100644
  
  #define lua_tmpnam(b,e) { \
 diff --git a/src/zip/teleporter.c b/src/zip/teleporter.c
-index 47f2edc3..48410465 100644
+index c12585b0..ca036424 100644
 --- a/src/zip/teleporter.c
 +++ b/src/zip/teleporter.c
-@@ -170,23 +170,23 @@ const char *generate_teleporter_zip(mz_zip_archive *zip, char filename[128], voi
+@@ -192,7 +192,7 @@ const char *generate_teleporter_zip(mz_zip_archive *zip, char filename[128], voi
+ 	// Add pihole.toml to the ZIP archive
+ 	const char *file_comment = "Pi-hole's configuration";
+ 	const char *file_path = GLOBALTOMLPATH;
+-	if(!mz_zip_writer_add_file(zip, file_path+1, file_path, file_comment, (uint16_t)strlen(file_comment), MZ_BEST_COMPRESSION))
++	if(!mz_zip_writer_add_file(zip, "etc/pihole/pihole.toml", file_path, file_comment, (uint16_t)strlen(file_comment), MZ_BEST_COMPRESSION))
+ 	{
+ 		mz_zip_writer_end(zip);
+ 		return "Failed to add "GLOBALTOMLPATH" to heap ZIP archive!";
+@@ -200,23 +200,23 @@ const char *generate_teleporter_zip(mz_zip_archive *zip, char filename[128], voi
  
  	// Add /etc/hosts to the ZIP archive
  	file_comment = "System's HOSTS file";
 -	file_path = "/etc/hosts";
+-	if(!mz_zip_writer_add_file(zip, file_path+1, file_path, file_comment, (uint16_t)strlen(file_comment), MZ_BEST_COMPRESSION))
 +	file_path = "/opt/etc/hosts";
- 	if(!mz_zip_writer_add_file(zip, file_path+1, file_path, file_comment, (uint16_t)strlen(file_comment), MZ_BEST_COMPRESSION))
++	if(!mz_zip_writer_add_file(zip, "etc/hosts", file_path, file_comment, (uint16_t)strlen(file_comment), MZ_BEST_COMPRESSION))
  	{
  		mz_zip_writer_end(zip);
 -		return "Failed to add /etc/hosts to heap ZIP archive!";
@@ -427,8 +461,9 @@ index 47f2edc3..48410465 100644
  	// Add /etc/pihole/dhcp.lease to the ZIP archive if it exists
  	file_comment = "DHCP leases file";
 -	file_path = "/etc/pihole/dhcp.leases";
+-	if(file_exists(file_path) && !mz_zip_writer_add_file(zip, file_path+1, file_path, file_comment, (uint16_t)strlen(file_comment), MZ_BEST_COMPRESSION))
 +	file_path = "/opt/etc/pihole/dhcp.leases";
- 	if(file_exists(file_path) && !mz_zip_writer_add_file(zip, file_path+1, file_path, file_comment, (uint16_t)strlen(file_comment), MZ_BEST_COMPRESSION))
++	if(file_exists(file_path) && !mz_zip_writer_add_file(zip, "etc/pihole/dhcp.leases", file_path, file_comment, (uint16_t)strlen(file_comment), MZ_BEST_COMPRESSION))
  	{
  		mz_zip_writer_end(zip);
 -		return "Failed to add /etc/pihole/dhcp.leases to heap ZIP archive!";
@@ -440,65 +475,45 @@ index 47f2edc3..48410465 100644
  	if(directory_exists(directory))
  	{
  		// Loop over all files and add them to the ZIP archive
-@@ -290,12 +290,12 @@ static const char *test_and_import_pihole_toml(void *ptr, size_t size, char * co
- {
- 	// Check if the file is empty
- 	if(size == 0)
--		return "File etc/pihole/pihole.toml in ZIP archive is empty";
-+		return "File opt/etc/pihole/pihole.toml in ZIP archive is empty";
+@@ -238,8 +238,10 @@ const char *generate_teleporter_zip(mz_zip_archive *zip, char filename[128], voi
+ 				// Add file to ZIP archive
+ 				file_comment = "dnsmasq configuration file";
+ 				file_path = fullpath;
++				char zip_path[128] = "";
++				snprintf(zip_path, 128, "etc/dnsmasq.d/%s", ent->d_name);
  
- 	// Create a memory copy that is null-terminated
- 	char *buffer = calloc(size+1, sizeof(char));
- 	if(buffer == NULL)
--		return "Failed to allocate memory for null-terminated copy of etc/pihole/pihole.toml in ZIP archive";
-+		return "Failed to allocate memory for null-terminated copy of opt/etc/pihole/pihole.toml in ZIP archive";
- 	memcpy(buffer, ptr, size);
- 	buffer[size] = '\0';
- 
-@@ -317,7 +317,7 @@ static const char *test_and_import_pihole_toml(void *ptr, size_t size, char * co
- 	{
- 		free(buffer);
- 		log_err("ZIP TOML file is not valid: %s", toml.errmsg);
--		return "File etc/pihole/pihole.toml in ZIP archive is not a valid TOML file";
-+		return "File opt/etc/pihole/pihole.toml in ZIP archive is not a valid TOML file";
- 	}
- 	free(buffer);
- 
-@@ -338,11 +338,11 @@ static const char *test_and_import_pihole_toml(void *ptr, size_t size, char * co
- 		// The buffer names the offending item when a value was refused, and
- 		// stays empty when the file could not be read at all
- 		if(valerr[0] == '\0')
--			return "File etc/pihole/pihole.toml in ZIP archive contains invalid TOML configuration";
-+			return "File opt/etc/pihole/pihole.toml in ZIP archive contains invalid TOML configuration";
- 
- 		log_err("Teleporter: %s", valerr);
- 		set_hint(hint, valerr);
--		return "File etc/pihole/pihole.toml in ZIP archive contains an invalid value";
-+		return "File opt/etc/pihole/pihole.toml in ZIP archive contains an invalid value";
- 	}
- 
- 	// Test dnsmasq config in the imported configuration
-@@ -338,8 +338,8 @@ static const char *test_and_import_pihole_toml(void *ptr, size_t size, char * co
- 		report_teleporter_skipped(false);
- 		free_config(&teleporter_config, false);
- 		unlock_config();
- 		toml_free(toml);
--		return "File etc/pihole/pihole.toml in ZIP archive contains invalid dnsmasq configuration";
-+		return "File opt/etc/pihole/pihole.toml in ZIP archive contains invalid dnsmasq configuration";
- 	}
- 
- 	// When we reach this point, we know that the file is a valid TOML file and contains
-@@ -554,8 +554,8 @@ const char *read_teleporter_zip(uint8_t *buffer, const size_t buflen, char * con
- 
- 		// List of files to process from a Teleporter ZIP archive
+-				if(!mz_zip_writer_add_file(zip, file_path+1, file_path, file_comment, (uint16_t)strlen(file_comment), MZ_BEST_COMPRESSION))
++				if(!mz_zip_writer_add_file(zip, zip_path, file_path, file_comment, (uint16_t)strlen(file_comment), MZ_BEST_COMPRESSION))
+ 					continue;
+ 			}
+ 			closedir(dir);
+@@ -256,7 +256,7 @@ const char *generate_teleporter_zip(mz_zip_archive *zip, char filename[128], voi
+ 		file_path = config.files.gravity.v.s;
+ 		if(file_path[0] == '/')
+ 			file_path++;
+-		if(!mz_zip_writer_add_mem_ex(zip, file_path, dbbuf, dbsize, file_comment, (uint16_t)strlen(file_comment), MZ_BEST_COMPRESSION, 0, 0))
++		if(!mz_zip_writer_add_mem_ex(zip, "etc/pihole/gravity.db", dbbuf, dbsize, file_comment, (uint16_t)strlen(file_comment), MZ_BEST_COMPRESSION, 0, 0))
+ 		{
+ 			sqlite3_free(dbbuf);
+ 			mz_zip_writer_end(zip);
+@@ -277,7 +277,7 @@ const char *generate_teleporter_zip(mz_zip_archive *zip, char filename[128], voi
+ 		file_path = config.files.database.v.s;
+ 		if(file_path[0] == '/')
+ 			file_path++;
+-		if(!mz_zip_writer_add_mem_ex(zip, file_path, dbbuf, dbsize, file_comment, (uint16_t)strlen(file_comment), MZ_BEST_COMPRESSION, 0, 0))
++		if(!mz_zip_writer_add_mem_ex(zip, "etc/pihole/pihole-FTL.db", dbbuf, dbsize, file_comment, (uint16_t)strlen(file_comment), MZ_BEST_COMPRESSION, 0, 0))
+ 		{
+ 			sqlite3_free(dbbuf);
+ 			mz_zip_writer_end(zip);
+@@ -750,7 +750,7 @@ const char *read_teleporter_zip(uint8_t *buffer, const size_t buflen, char * con
  		const char *extract_files[] = {
--			"etc/pihole/pihole.toml",
--			"etc/pihole/dhcp.leases",
-+			"opt/etc/pihole/pihole.toml",
-+			"opt/etc/pihole/dhcp.leases",
- 			config.files.gravity.v.s[0] == '/' ? config.files.gravity.v.s + 1 : config.files.gravity.v.s
+ 			"etc/pihole/pihole.toml",
+ 			"etc/pihole/dhcp.leases",
+-			config.files.gravity.v.s[0] == '/' ? config.files.gravity.v.s + 1 : config.files.gravity.v.s
++			"etc/pihole/gravity.db"
  		};
  
+ 		// Check if this file is one of the files we want to extract and process
 diff --git a/src/dnsmasq_interface.c b/src/dnsmasq_interface.c
 index fd01a6bd..4f2928c8 100644
 --- a/src/dnsmasq_interface.c
