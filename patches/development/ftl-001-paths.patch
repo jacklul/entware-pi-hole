@@ -227,6 +227,30 @@ index b04f964f..7e161a74 100644
  #    endif
  #endif
  
+diff --git a/src/dnsmasq/landlock.c b/src/dnsmasq/landlock.c
+index f5817eff..41f9964b 100644
+--- a/src/dnsmasq/landlock.c
++++ b/src/dnsmasq/landlock.c
+@@ -203,7 +203,7 @@ int landlock_sandbox(void)
+ 
+   allow("/dev/null", LL_FS_READ_FILE | LL_FS_WRITE_FILE, 0);
+   /* localtime() re-checks the zone file when log lines are written. */
+-  allow("/etc/localtime", LL_FS_READ_FILE, 1);
++  allow("/opt/etc/localtime", LL_FS_READ_FILE, 1);
+ #ifdef LOCALEDIR
+   allow(LOCALEDIR, LL_FS_READ_FILE | LL_FS_READ_DIR, 0);
+ #endif
+@@ -265,8 +265,8 @@ int landlock_sandbox(void)
+ #ifdef HAVE_DBUS
+   if (option_bool(OPT_DBUS))
+     {
+-      allow("/etc/machine-id", LL_FS_READ_FILE, 0);
+-      allow("/var/lib/dbus/machine-id", LL_FS_READ_FILE, 0);
++      allow("/opt/etc/machine-id", LL_FS_READ_FILE, 0);
++      allow("/opt/var/lib/dbus/machine-id", LL_FS_READ_FILE, 0);
+     }
+ #endif
+ 
 diff --git a/src/lua/CMakeLists.txt b/src/lua/CMakeLists.txt
 index 90ddda91..20586468 100644
 --- a/src/lua/CMakeLists.txt

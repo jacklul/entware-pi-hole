@@ -247,7 +247,7 @@ index 3007c80c..a00ca096 100644
 @@ -48,7 +48,7 @@ load 'bats_helper.bash'
    # restart.bats: 2x pihole.toml writes (webserver.tls.cert set + restore around a certificate renewal, skipped on riscv64)
    # restart.bats: 2x pihole.toml writes (misc.restart_delay + dns.cache.size before a stop, restored by the CLI)
-   # pytest: 6x pihole.toml writes (v5 Teleporter import: migration, restart and restoring the config, twice)
+   # pytest: 2x pihole.toml writes (auth workflow test 07k debug.api enable + restore)
 -  run bash -c 'grep -c "INFO: Config file written to /etc/pihole/pihole.toml" /var/log/pihole/FTL.log'
 +  run bash -c 'grep -c "INFO: Config file written to /opt/etc/pihole/pihole.toml" /var/log/pihole/FTL.log'
    printf "pihole.toml write count: %s\n" "${lines[0]}"
@@ -268,7 +268,7 @@ index 3007c80c..a00ca096 100644
 -  run bash -c 'grep -c "DEBUG_CONFIG: HOSTS file written to /etc/pihole/hosts/custom.list" /var/log/pihole/FTL.log'
 +  run bash -c 'grep -c "DEBUG_CONFIG: HOSTS file written to /opt/etc/pihole/hosts/custom.list" /var/log/pihole/FTL.log'
    printf "custom.list write count: %s\n" "${lines[0]}"
-   # On RISCV64, pytest is skipped, so only BATS writes occur (7x)
+   # On RISCV64, pytest is skipped, so only BATS writes occur (9x)
    # Otherwise, pytest dns/hosts config array PUT + DELETE add 2 more, and
 @@ -727,7 +727,7 @@ first_start_stop() {
    cp -p /etc/pihole/pihole.toml /tmp/pihole.toml.logempty
@@ -348,6 +348,51 @@ index 5a0b8be4..59939cb1 100644
    assert_failure 3
  }
  
+@@ -2166,11 +2166,11 @@ setup() {
+-@test "A root config change does not write through a symlink in /etc/pihole" {
++@test "A root config change does not write through a symlink in /opt/etc/pihole" {
+   echo "untouched" > /tmp/link-target
+   rm -f /tmp/backup-target
+ 
+   # An invalid value writes dnsmasq.conf.temp and quotes its offending line
+-  ln -sf /tmp/link-target /etc/pihole/dnsmasq.conf.temp
++  ln -sf /tmp/link-target /opt/etc/pihole/dnsmasq.conf.temp
+   run bash -c './pihole-FTL --config dns.revServers "[\"true,1.1.1.1,def,ghi\"]"'
+-  assert_line --regexp --index 0 'New dnsmasq configuration is not valid \(.+ at line [[:digit:]]+ of /etc/pihole/dnsmasq.conf.temp: "rev-server=1.1.1.1,def"\), config remains unchanged'
++  assert_line --regexp --index 0 'New dnsmasq configuration is not valid \(.+ at line [[:digit:]]+ of /opt/etc/pihole/dnsmasq.conf.temp: "rev-server=1.1.1.1,def"\), config remains unchanged'
+   assert_failure 3
+   run cat /tmp/link-target
+   assert_output "untouched"
+@@ -2177,24 +2177,24 @@ setup() {
+ 
+   # A valid one writes custom.list.tmp and the first config backup
+-  ln -sf /tmp/link-target /etc/pihole/custom.list.tmp
+-  ln -sf /tmp/backup-target /etc/pihole/config_backups/pihole.toml.1
++  ln -sf /tmp/link-target /opt/etc/pihole/custom.list.tmp
++  ln -sf /tmp/backup-target /opt/etc/pihole/config_backups/pihole.toml.1
+   logsize_before=$(stat -c%s /var/log/pihole/FTL.log)
+   run ./pihole-FTL --config dns.hosts '[ "1.1.1.1 abc-custom.com def-custom.de" ]'
+   assert_success
+-  run bash -c "./pihole-FTL wait-for 'HOSTS file written to /etc/pihole/hosts/custom.list' /var/log/pihole/FTL.log 5 $logsize_before"
++  run bash -c "./pihole-FTL wait-for 'HOSTS file written to /opt/etc/pihole/hosts/custom.list' /var/log/pihole/FTL.log 5 $logsize_before"
+   assert_success
+   run cat /tmp/link-target
+   assert_output "untouched"
+   run test -e /tmp/backup-target
+   assert_failure
+-  run test -L /etc/pihole/config_backups/pihole.toml.1
++  run test -L /opt/etc/pihole/config_backups/pihole.toml.1
+   assert_failure
+ 
+   # Restore the shipped value for the tests that follow
+   logsize_before=$(stat -c%s /var/log/pihole/FTL.log)
+   run ./pihole-FTL --config dns.hosts '[ "1.1.1.1 abc-custom.com def-custom.de", "2.2.2.2 äste.com steä.com" ]'
+   assert_success
+-  run bash -c "./pihole-FTL wait-for 'HOSTS file written to /etc/pihole/hosts/custom.list' /var/log/pihole/FTL.log 5 $logsize_before"
++  run bash -c "./pihole-FTL wait-for 'HOSTS file written to /opt/etc/pihole/hosts/custom.list' /var/log/pihole/FTL.log 5 $logsize_before"
+   assert_success
+   rm -f /tmp/link-target /tmp/backup-target
+ }
 @@ -1937,13 +1937,13 @@ setup() {
    # Lexically /proc/self/root is a directory of its own, but it is a link
    # the kernel plants to /, so it has to be judged by where it leads
@@ -365,7 +410,7 @@ index 5a0b8be4..59939cb1 100644
    assert_failure 3
    rm -f /tmp/webroot-link
  
-@@ -1954,7 +1954,7 @@ setup() {
+@@ -2262,27 +2262,27 @@ setup() {
    rm -f /var/webroot-ok
  
    run bash -c './pihole-FTL --config webserver.paths.webroot'
@@ -373,7 +418,34 @@ index 5a0b8be4..59939cb1 100644
 +  assert_line --index 0 '/opt/share/pihole/www'
  }
  
- @test "Fast retry is off by default and accepted by dnsmasq when enabled" {
+ @test "Config validation: a path not created yet is judged by where its parent leads" {
+   # /proc/self/root leads to /, so the file would be created in the webroot
+-  run bash -c './pihole-FTL --config -t files.log.ftl /proc/self/root/var/www/html/FTL.lp'
+-  assert_line --index 0 'Invalid value: files.log.ftl ("/proc/self/root/var/www/html/FTL.lp") must not be inside webserver.paths.webroot ("/var/www/html")'
++  run bash -c './pihole-FTL --config -t files.log.ftl /proc/self/root/opt/share/pihole/www/html/FTL.lp'
++  assert_line --index 0 'Invalid value: files.log.ftl ("/proc/self/root/opt/share/pihole/www/html/FTL.lp") must not be inside webserver.paths.webroot ("/opt/share/pihole/www")'
+   assert_failure 3
+ 
+   # The same with a directory that does not exist yet either
+-  run bash -c './pihole-FTL --config -t files.pcap /proc/self/root/var/www/html/new/dump.pcap'
+-  assert_line --index 0 'Invalid value: files.pcap ("/proc/self/root/var/www/html/new/dump.pcap") must not be inside webserver.paths.webroot ("/var/www/html")'
++  run bash -c './pihole-FTL --config -t files.pcap /proc/self/root/opt/share/pihole/www/new/dump.pcap'
++  assert_line --index 0 'Invalid value: files.pcap ("/proc/self/root/opt/share/pihole/www/new/dump.pcap") must not be inside webserver.paths.webroot ("/opt/share/pihole/www")'
+   assert_failure 3
+ 
+   # Outside the webroot, the same spelling stays configurable
+-  run bash -c './pihole-FTL --config -t files.log.ftl /proc/self/root/var/log/pihole/FTL-new.log'
++  run bash -c './pihole-FTL --config -t files.log.ftl /proc/self/root/opt/var/log/pihole/FTL-new.log'
+   assert_success
+ 
+   # A new document root is checked against the configuration directory alike
+-  run bash -c './pihole-FTL --config -t webserver.paths.webroot /proc/self/root/etc/pihole/web'
+-  assert_line --index 0 'Invalid value: webserver.paths.webroot: "/proc/self/root/etc/pihole/web" resolves to "/etc/pihole/web", which must not be "/" or overlap Pi-hole'"'"'s configuration directory ("/etc/pihole")'
++  run bash -c './pihole-FTL --config -t webserver.paths.webroot /proc/self/root/opt/etc/pihole/web'
++  assert_line --index 0 'Invalid value: webserver.paths.webroot: "/proc/self/root/opt/etc/pihole/web" resolves to "/etc/pihole/web", which must not be "/" or overlap Pi-hole'"'"'s configuration directory ("/opt/etc/pihole")'
+   assert_failure 3
+ }
+ 
 @@ -1929,7 +1929,7 @@ except socket.timeout:
    assert_success
  
