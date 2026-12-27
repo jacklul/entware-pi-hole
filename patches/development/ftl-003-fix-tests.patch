@@ -346,8 +346,8 @@ index 5a0b8be4..59939cb1 100644
 +  run bash -c './pihole-FTL --config -t webserver.tls.cert /opt/share/pihole/www/tls.pem'
 +  assert_line --index 0 'Invalid value: webserver.tls.cert ("/opt/share/pihole/www/tls.pem") must not be inside webserver.paths.webroot ("/opt/share/pihole/www")'
    assert_failure 3
- }
  
+   # The group list is checked by OpenSSL when it is set, not when a server starts
 @@ -2166,11 +2166,11 @@ setup() {
 -@test "A root config change does not write through a symlink in /etc/pihole" {
 +@test "A root config change does not write through a symlink in /opt/etc/pihole" {
