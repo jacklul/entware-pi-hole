@@ -245,9 +245,9 @@ index 3007c80c..a00ca096 100644
 --- a/test/test_final.bats
 +++ b/test/test_final.bats
 @@ -48,7 +48,7 @@ load 'bats_helper.bash'
-   # restart.bats: 2x pihole.toml writes (webserver.tls.cert set + restore around a certificate renewal, skipped on riscv64)
-   # restart.bats: 2x pihole.toml writes (misc.restart_delay + dns.cache.size before a stop, restored by the CLI)
-   # pytest: 2x pihole.toml writes (auth workflow test 07k debug.api enable + restore)
+   # This count also depends on test/pihole.toml being what this build writes:
+   # FTL rewrites the file at startup when it is not, which is one more write
+   # before any test has run.
 -  run bash -c 'grep -c "INFO: Config file written to /etc/pihole/pihole.toml" /var/log/pihole/FTL.log'
 +  run bash -c 'grep -c "INFO: Config file written to /opt/etc/pihole/pihole.toml" /var/log/pihole/FTL.log'
    printf "pihole.toml write count: %s\n" "${lines[0]}"

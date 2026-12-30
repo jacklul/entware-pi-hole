@@ -42,6 +42,54 @@ index 22e42ce0..d3329053 100644
  #endif
  
  #endif // INSTALL_PATHS_H
+diff --git a/src/cluster/cluster.c b/src/cluster/cluster.c
+index cd9a2358..ad1994b3 100644
+--- a/src/cluster/cluster.c
++++ b/src/cluster/cluster.c
+@@ -3856,7 +3856,7 @@ static void cluster_round(void)
+ 		warned_listed_twice = false;
+ 
+ 	if(duplicate_identity && !warned_twin)
+-		log_err("cluster: %u member%s answer%s with this node's identity (%s) from a different running Pi-hole - two machines are carrying the same /etc/pihole/cluster.state, and one of them has to be given a new one. This node takes no part in DHCP or the virtual address until then",
++		log_err("cluster: %u member%s answer%s with this node's identity (%s) from a different running Pi-hole - two machines are carrying the same /opt/etc/pihole/cluster.state, and one of them has to be given a new one. This node takes no part in DHCP or the virtual address until then",
+ 		        mine, mine == 1 ? "" : "s", mine == 1 ? "s" : "", cluster_node_id());
+ 	if(!duplicate_identity)
+ 		warned_twin = false;
+diff --git a/src/cluster/sync.c b/src/cluster/sync.c
+index 437a6970..39371d0c 100644
+--- a/src/cluster/sync.c
++++ b/src/cluster/sync.c
+@@ -66,7 +66,7 @@
+ #include <poll.h>
+ 
+ // The gravity script, which lives outside FTL
+-#define PIHOLE_BINARY "/usr/local/bin/pihole"
++#define PIHOLE_BINARY "/opt/bin/pihole"
+ 
+ // Columns holding the outcome of the last gravity run rather than something a
+ // user entered. They differ between nodes by design - each one builds its own
+@@ -2117,7 +2117,7 @@ static void write_state_file(const struct cluster_sync_state *state)
+ 		return;
+ 	}
+ 
+-	const int dirfd = open("/etc/pihole", O_RDONLY | O_DIRECTORY);
++	const int dirfd = open("/opt/etc/pihole", O_RDONLY | O_DIRECTORY);
+ 	if(dirfd >= 0)
+ 	{
+ 		fsync(dirfd);
+diff --git a/src/cluster/sync.h b/src/cluster/sync.h
+index f5583638..d9f5e5cc 100644
+--- a/src/cluster/sync.h
++++ b/src/cluster/sync.h
+@@ -15,7 +15,7 @@
+ #include "cluster/cluster.h"
+ 
+ // Where the item versions and this node's identity live
+-#define CLUSTER_STATE_FILE_NAME "/etc/pihole/cluster.state"
++#define CLUSTER_STATE_FILE_NAME "/opt/etc/pihole/cluster.state"
+ 
+ // What this node knows about its own list tables. The configuration is not in
+ // here: when each item was last changed is kept per item below
 diff --git a/src/config/config.c b/src/config/config.c
 index eee5a8c0..51c882cd 100644
 --- a/src/config/config.c
@@ -49,7 +97,7 @@ index eee5a8c0..51c882cd 100644
 @@ -1004,7 +1004,7 @@ void initConfig(struct config *conf)
  	conf->webserver.paths.webroot.a = cJSON_CreateStringReference("A valid absolute path not containing \""CONFIG_DIR"\"");
  	conf->webserver.paths.webroot.t = CONF_STRING;
- 	conf->webserver.paths.webroot.f = FLAG_RESTART_FTL | FLAG_API_READ_ONLY;
+ 	conf->webserver.paths.webroot.f = FLAG_RESTART_FTL | FLAG_API_READ_ONLY | FLAG_NO_CLUSTER;
 -	conf->webserver.paths.webroot.d.s = (char*)"/var/www/html";
 +	conf->webserver.paths.webroot.d.s = (char*)"/opt/share/pihole/www";
  	conf->webserver.paths.webroot.c = validate_webroot;
@@ -58,7 +106,7 @@ index eee5a8c0..51c882cd 100644
 @@ -1184,7 +1184,7 @@ void initConfig(struct config *conf)
  	conf->files.gravity_tmp.a = cJSON_CreateStringReference("Any existing world-writable writable directory");
  	conf->files.gravity_tmp.t = CONF_STRING;
- 	conf->files.gravity_tmp.f = FLAG_RESTART_FTL;
+ 	conf->files.gravity_tmp.f = FLAG_RESTART_FTL | FLAG_NO_CLUSTER;
 -	conf->files.gravity_tmp.d.s = (char*)"/tmp";
 +	conf->files.gravity_tmp.d.s = (char*)"/opt/tmp";
  	conf->files.gravity_tmp.c = validate_filepath;
@@ -67,7 +115,7 @@ index eee5a8c0..51c882cd 100644
 @@ -1217,7 +1217,7 @@ void initConfig(struct config *conf)
  	conf->files.log.webserver.a = cJSON_CreateStringReference("Any writable file");
  	conf->files.log.webserver.t = CONF_STRING;
- 	conf->files.log.webserver.f = FLAG_RESTART_FTL;
+ 	conf->files.log.webserver.f = FLAG_RESTART_FTL | FLAG_NO_CLUSTER;
 -	conf->files.log.webserver.d.s = (char*)"/var/log/pihole/webserver.log";
 +	conf->files.log.webserver.d.s = (char*)"/opt/var/log/pihole/webserver.log";
  	conf->files.log.webserver.c = validate_filepath;
@@ -76,7 +124,7 @@ index eee5a8c0..51c882cd 100644
 @@ -1225,7 +1225,7 @@ void initConfig(struct config *conf)
  	conf->files.log.dnsmasq.a = cJSON_CreateStringReference("Any writable file");
  	conf->files.log.dnsmasq.t = CONF_STRING;
- 	conf->files.log.dnsmasq.f = FLAG_RESTART_FTL;
+ 	conf->files.log.dnsmasq.f = FLAG_RESTART_FTL | FLAG_NO_CLUSTER;
 -	conf->files.log.dnsmasq.d.s = (char*)"/var/log/pihole/pihole.log";
 +	conf->files.log.dnsmasq.d.s = (char*)"/opt/var/log/pihole/pihole.log";
  	conf->files.log.dnsmasq.c = validate_filepath_empty;
@@ -90,7 +138,7 @@ index eee5a8c0..51c882cd 100644
 +	config.files.log.ftl.d.s = (char*)"/opt/var/log/pihole/FTL.log";
  	config.files.log.ftl.v.s = config.files.log.ftl.d.s;
  	config.files.log.ftl.c = validate_filepath;
- 	config.files.log.ftl.f = FLAG_RESTART_FTL;
+ 	config.files.log.ftl.f = FLAG_RESTART_FTL | FLAG_NO_CLUSTER;
 diff --git a/src/config/config.h b/src/config/config.h
 index 81d4a15f..86c0a75f 100644
 --- a/src/config/config.h
@@ -137,6 +185,19 @@ index 8e64cfed..1e2441cb 100644
  		conf->files.log.ftl.t = CONF_STRING_ALLOCATED;
  
  		// Test if memory allocation was successful
+diff --git a/src/config/password.h b/src/config/password.h
+index 2b3725ff..e713e908 100644
+--- a/src/config/password.h
++++ b/src/config/password.h
+@@ -30,7 +30,7 @@ bool remove_cli_password(void);
+ // is stored in its own file instead of in pihole.toml so it is neither
+ // world-readable nor served by the API. Only its owner may read it, as it can
+ // set the web interface password while the credentials are synchronized
+-#define CLUSTER_SECRET_FILE "/etc/pihole/cluster_secret"
++#define CLUSTER_SECRET_FILE "/opt/etc/pihole/cluster_secret"
+ 
+ // One signed request is enough to test guesses of the secret against offline,
+ // so it has to be too long to guess. FTL generates 256 bits; this only bounds
 diff --git a/src/database/sqlite3.c b/src/database/sqlite3.c
 index 4458f270..7f53cffc 100644
 --- a/src/database/sqlite3.c
