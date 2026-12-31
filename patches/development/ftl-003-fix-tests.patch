@@ -254,16 +254,16 @@ index 3007c80c..a00ca096 100644
    # On RISCV64, pytest AND both encrypted-DNS suites are skipped (too
    # slow), leaving the dns.reply.host PATCH, the boxed PATCH + restore, the
 @@ -73,14 +73,14 @@ load 'bats_helper.bash'
-   # pytest adds one more: the ZIP restore drops the reverse server of the v5
-   # setupVars.conf import again
-   # restart.bats adds one on every architecture: dns.cache.size changed before a stop
+   # cannot be written, installed by the test and restored
+   # restart.bats adds three on every architecture: dns.cache.size changed before
+   # a stop, and changed + restored to see whether FTL restarts
 -  run bash -c 'grep -c "DEBUG_CONFIG: Config file written to /etc/pihole/dnsmasq.conf" /var/log/pihole/FTL.log'
 +  run bash -c 'grep -c "DEBUG_CONFIG: Config file written to /opt/etc/pihole/dnsmasq.conf" /var/log/pihole/FTL.log'
    printf "dnsmasq.conf write count: %s\n" "${lines[0]}"
    if [[ "${CI_ARCH}" == "linux/riscv64" ]]; then
-     assert_line --index 0 "2"
+     assert_line --index 0 "4"
    else
-     assert_line --index 0 "6"
+     assert_line --index 0 "10"
    fi
 -  run bash -c 'grep -c "DEBUG_CONFIG: HOSTS file written to /etc/pihole/hosts/custom.list" /var/log/pihole/FTL.log'
 +  run bash -c 'grep -c "DEBUG_CONFIG: HOSTS file written to /opt/etc/pihole/hosts/custom.list" /var/log/pihole/FTL.log'
@@ -279,6 +279,76 @@ index 3007c80c..a00ca096 100644
    # Receive what FTL sends to syslog, unless a syslog daemon listens already
    syslog_file=""
    if [[ ! -e /dev/log && ! -L /dev/log ]]; then
+@@ -1858,8 +1858,8 @@ with open(sys.argv[1], "ab", buffering=0) as f:
+ 
+   # A directory in place of pihole.log makes the reopen after SIGUSR2 fail,
+   # then SIGHUP logs the errors again
+-  mv /var/log/pihole/pihole.log /var/log/pihole/pihole.log.saved
+-  mkdir /var/log/pihole/pihole.log
++  mv /opt/var/log/pihole/pihole.log /opt/var/log/pihole/pihole.log.saved
++  mkdir /opt/var/log/pihole/pihole.log
+   kill -USR2 "$(cat /run/pihole-FTL.pid)" || true
+   kill -HUP "$(cat /run/pihole-FTL.pid)" || true
+   for i in $(seq 1 50); do
+@@ -1872,8 +1872,8 @@ with open(sys.argv[1], "ab", buffering=0) as f:
+ 
+   stopped=0
+   stop_ftl || stopped=$?
+-  rmdir /var/log/pihole/pihole.log
+-  mv /var/log/pihole/pihole.log.saved /var/log/pihole/pihole.log
++  rmdir /opt/var/log/pihole/pihole.log
++  mv /opt/var/log/pihole/pihole.log.saved /opt/var/log/pihole/pihole.log
+   kill "${syslogd}"
+   rm -f /dev/log /tmp/ftl_syslog.txt
+ 
+@@ -1881,7 +1881,7 @@ with open(sys.argv[1], "ab", buffering=0) as f:
+   printf "diagnosis message: %s\n" "${message}"
+   [[ ${started} == 0 && ${stopped} == 0 ]]
+   [[ ${relayed} == 40 ]]
+-  [[ "${message}" == "Writing to /var/log/pihole/pihole.log failed: Is a directory" ]]
++  [[ "${message}" == "Writing to /opt/var/log/pihole/pihole.log failed: Is a directory" ]]
+ }
+ 
+ @test "A full disk under pihole.log is shown once in the diagnosis messages" {
+@@ -1891,9 +1891,9 @@ with open(sys.argv[1], "ab", buffering=0) as f:
+ 
+   # A copy of /dev/full in place of pihole.log fails every write with ENOSPC
+   # once SIGUSR2 has reopened it
+-  mv /var/log/pihole/pihole.log /var/log/pihole/pihole.log.saved
+-  mknod -m 0640 /var/log/pihole/pihole.log c 1 7
+-  chown pihole:pihole /var/log/pihole/pihole.log
++  mv /opt/var/log/pihole/pihole.log /opt/var/log/pihole/pihole.log.saved
++  mknod -m 0640 /opt/var/log/pihole/pihole.log c 1 7
++  chown pihole:pihole /opt/var/log/pihole/pihole.log
+   kill -USR2 "$(cat /run/pihole-FTL.pid)" || true
+   for i in $(seq 1 20); do
+     dig +short +tries=1 +time=2 "full-${i}.home.arpa" @127.0.0.1 > /dev/null || true
+@@ -1904,12 +1904,12 @@ with open(sys.argv[1], "ab", buffering=0) as f:
+     dig +short +tries=1 +time=2 "full-${i}.home.arpa" @127.0.0.1 > /dev/null || true
+   done
+   sleep 1.5
+-  warnings=$(tail -c +$((logsize_ftl + 1)) /var/log/pihole/FTL.log | grep -c 'WARNING: Writing to /var/log/pihole/pihole.log failed' || true)
++  warnings=$(tail -c +$((logsize_ftl + 1)) /var/log/pihole/FTL.log | grep -c 'WARNING: Writing to /opt/var/log/pihole/pihole.log failed' || true)
+ 
+   # Queries are logged again once pihole.log can be written
+-  rm -f /var/log/pihole/pihole.log
+-  mv /var/log/pihole/pihole.log.saved /var/log/pihole/pihole.log
+-  logsize_dnsmasq=$(stat -c%s /var/log/pihole/pihole.log)
++  rm -f /opt/var/log/pihole/pihole.log
++  mv /opt/var/log/pihole/pihole.log.saved /opt/var/log/pihole/pihole.log
++  logsize_dnsmasq=$(stat -c%s /opt/var/log/pihole/pihole.log)
+   kill -USR2 "$(cat /run/pihole-FTL.pid)" || true
+   dig +short +tries=1 +time=2 recovered.home.arpa @127.0.0.1 > /dev/null || true
+   recovered=0
+@@ -1921,7 +1921,7 @@ with open(sys.argv[1], "ab", buffering=0) as f:
+   printf "diagnosis message: %s\n" "${message}"
+   printf "warnings in FTL.log: %s\n" "${warnings}"
+   [[ ${started} == 0 && ${stopped} == 0 ]]
+-  [[ "${message}" == "Writing to /var/log/pihole/pihole.log failed: No space left on device" ]]
++  [[ "${message}" == "Writing to /opt/var/log/pihole/pihole.log failed: No space left on device" ]]
+   [[ ${warnings} == 1 ]]
+   [[ ${recovered} == 0 ]]
+ }
 diff --git a/test/test_suite.bats b/test/test_suite.bats
 index 5a0b8be4..59939cb1 100644
 --- a/test/test_suite.bats
