@@ -254,16 +254,16 @@ index 3007c80c..a00ca096 100644
    # On RISCV64, pytest AND both encrypted-DNS suites are skipped (too
    # slow), leaving the dns.reply.host PATCH, the boxed PATCH + restore, the
 @@ -73,14 +73,14 @@ load 'bats_helper.bash'
-   # cannot be written, installed by the test and restored
-   # restart.bats adds three on every architecture: dns.cache.size changed before
-   # a stop, and changed + restored to see whether FTL restarts
+   # restart.bats adds four on every architecture: dns.cache.size changed before
+   # a stop, and changed, changed with dns.tcpLimit and both restored to see
+   # whether FTL restarts
 -  run bash -c 'grep -c "DEBUG_CONFIG: Config file written to /etc/pihole/dnsmasq.conf" /var/log/pihole/FTL.log'
 +  run bash -c 'grep -c "DEBUG_CONFIG: Config file written to /opt/etc/pihole/dnsmasq.conf" /var/log/pihole/FTL.log'
    printf "dnsmasq.conf write count: %s\n" "${lines[0]}"
    if [[ "${CI_ARCH}" == "linux/riscv64" ]]; then
-     assert_line --index 0 "4"
+     assert_line --index 0 "5"
    else
-     assert_line --index 0 "10"
+     assert_line --index 0 "11"
    fi
 -  run bash -c 'grep -c "DEBUG_CONFIG: HOSTS file written to /etc/pihole/hosts/custom.list" /var/log/pihole/FTL.log'
 +  run bash -c 'grep -c "DEBUG_CONFIG: HOSTS file written to /opt/etc/pihole/hosts/custom.list" /var/log/pihole/FTL.log'
@@ -433,12 +433,13 @@ index 5a0b8be4..59939cb1 100644
    assert_failure 3
    run cat /tmp/link-target
    assert_output "untouched"
-@@ -2177,24 +2177,24 @@ setup() {
+@@ -2524,27 +2524,27 @@ except socket.timeout:
  
-   # A valid one writes custom.list.tmp and the first config backup
--  ln -sf /tmp/link-target /etc/pihole/custom.list.tmp
+   # A valid one writes the first config backup and leaves the temporary
+   # custom.list of another writer alone
+-  echo "in progress" > /etc/pihole/custom.list.tmp
 -  ln -sf /tmp/backup-target /etc/pihole/config_backups/pihole.toml.1
-+  ln -sf /tmp/link-target /opt/etc/pihole/custom.list.tmp
++  echo "in progress" > /opt/etc/pihole/custom.list.tmp
 +  ln -sf /tmp/backup-target /opt/etc/pihole/config_backups/pihole.toml.1
    logsize_before=$(stat -c%s /var/log/pihole/FTL.log)
    run ./pihole-FTL --config dns.hosts '[ "1.1.1.1 abc-custom.com def-custom.de" ]'
@@ -446,8 +447,9 @@ index 5a0b8be4..59939cb1 100644
 -  run bash -c "./pihole-FTL wait-for 'HOSTS file written to /etc/pihole/hosts/custom.list' /var/log/pihole/FTL.log 5 $logsize_before"
 +  run bash -c "./pihole-FTL wait-for 'HOSTS file written to /opt/etc/pihole/hosts/custom.list' /var/log/pihole/FTL.log 5 $logsize_before"
    assert_success
-   run cat /tmp/link-target
-   assert_output "untouched"
+-  run cat /etc/pihole/custom.list.tmp
++  run cat /opt/etc/pihole/custom.list.tmp
+   assert_output "in progress"
    run test -e /tmp/backup-target
    assert_failure
 -  run test -L /etc/pihole/config_backups/pihole.toml.1
@@ -461,8 +463,11 @@ index 5a0b8be4..59939cb1 100644
 -  run bash -c "./pihole-FTL wait-for 'HOSTS file written to /etc/pihole/hosts/custom.list' /var/log/pihole/FTL.log 5 $logsize_before"
 +  run bash -c "./pihole-FTL wait-for 'HOSTS file written to /opt/etc/pihole/hosts/custom.list' /var/log/pihole/FTL.log 5 $logsize_before"
    assert_success
-   rm -f /tmp/link-target /tmp/backup-target
+-  rm -f /tmp/link-target /tmp/backup-target /etc/pihole/custom.list.tmp
++  rm -f /tmp/link-target /tmp/backup-target /opt/etc/pihole/custom.list.tmp
  }
+ 
+ @test "A config change that cannot be saved fails on the CLI" {
 @@ -1937,13 +1937,13 @@ setup() {
    # Lexically /proc/self/root is a directory of its own, but it is a link
    # the kernel plants to /, so it has to be judged by where it leads

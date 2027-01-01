@@ -390,30 +390,30 @@ index 47f2edc3..48410465 100644
  	}
  	free(buffer);
  
-@@ -338,11 +338,11 @@ static const char *test_and_import_pihole_toml(void *ptr, size_t size, char * co
- 		// The buffer names the offending item when a value was refused, and
- 		// stays empty when the file could not be read at all
- 		if(valerr[0] == '\0')
--			return "File etc/pihole/pihole.toml in ZIP archive contains invalid TOML configuration";
-+			return "File opt/etc/pihole/pihole.toml in ZIP archive contains invalid TOML configuration";
- 
- 		log_err("Teleporter: %s", valerr);
- 		set_hint(hint, valerr);
--		return "File etc/pihole/pihole.toml in ZIP archive contains an invalid value";
-+		return "File opt/etc/pihole/pihole.toml in ZIP archive contains an invalid value";
- 	}
- 
- 	// Test dnsmasq config in the imported configuration
-@@ -338,8 +338,8 @@ static const char *test_and_import_pihole_toml(void *ptr, size_t size, char * co
- 		report_teleporter_skipped(false);
+@@ -394,12 +394,12 @@ static const char *test_and_import_pihole_toml(void *ptr, size_t size, char * co
+ 	{
  		free_config(&teleporter_config, false);
- 		unlock_config();
- 		toml_free(toml);
--		return "File etc/pihole/pihole.toml in ZIP archive contains invalid dnsmasq configuration";
-+		return "File opt/etc/pihole/pihole.toml in ZIP archive contains invalid dnsmasq configuration";
+ 		if(valerr[0] == '\0')
+-			error = "File etc/pihole/pihole.toml in ZIP archive contains invalid TOML configuration";
++			error = "File opt/etc/pihole/pihole.toml in ZIP archive contains invalid TOML configuration";
+ 		else
+ 		{
+ 			log_err("Teleporter: %s", valerr);
+ 			set_hint(hint, valerr);
+-			error = "File etc/pihole/pihole.toml in ZIP archive contains an invalid value";
++			error = "File opt/etc/pihole/pihole.toml in ZIP archive contains an invalid value";
+ 		}
+ 		goto done;
+ 	}
+@@ -407,7 +407,7 @@ static const char *test_and_import_pihole_toml(void *ptr, size_t size, char * co
+ 	if(!write_dnsmasq_config(&teleporter_config, DNSMASQ_TEST_ONLY, hint))
+ 	{
+ 		free_config(&teleporter_config, false);
+-		error = "File etc/pihole/pihole.toml in ZIP archive contains invalid dnsmasq configuration";
++		error = "File opt/etc/pihole/pihole.toml in ZIP archive contains invalid dnsmasq configuration";
+ 		goto done;
  	}
  
- 	// When we reach this point, we know that the file is a valid TOML file and contains
 diff --git a/src/dnsmasq_interface.c b/src/dnsmasq_interface.c
 index fd01a6bd..4f2928c8 100644
 --- a/src/dnsmasq_interface.c
@@ -500,5 +500,5 @@ index 61a2bcf0..e4168591 100644
 -#define QUIC_DEFAULT_CA_DIR "/etc/ssl/certs"
 +#define QUIC_DEFAULT_CA_DIR "/opt/etc/ssl/certs"
  
- // Shared, read-only-after-init QUIC context. Built once (single-threaded) in
- // quic_client_global_init(), so a plain flag is enough.
+ // Longest wait for the handshake with one address while others are left to try
+ #define QUIC_ADDR_TIMEOUT_MS 2000u

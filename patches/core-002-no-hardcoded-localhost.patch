@@ -6,15 +6,15 @@ index 7589d3ff..f5b44628 100755
  
  TestAPIAvailability() {
  
--    local chaos_api_list authResponse authStatus authData apiAvailable DNSport
-+    local chaos_api_list authResponse authStatus authData apiAvailable DNSport DNSip
+-    local chaos_api_list authResponse authStatus authData apiAvailable DNSport configStatus
++    local chaos_api_list authResponse authStatus authData apiAvailable DNSport configStatus DNSip
  
      # as we are running locally, we can get the port value from FTL directly
      PI_HOLE_SCRIPT_DIR="/opt/share/pihole"
-@@ -28,11 +28,13 @@ TestAPIAvailability() {
-     . "${utilsfile}"
- 
-     DNSport=$(getFTLConfigValue dns.port)
+@@ -32,11 +32,13 @@ TestAPIAvailability() {
+         printf 'Unable to retrieve dns.port (configuration status %s).\n' "${configStatus}" >&2
+         exit "${configStatus}"
+     }
 +    DNSip=$(ss --ipv4 --listening --numeric --tcp --udp src :${DNSport} --processes | grep '"pihole-FTL"' | awk '{split($5, a, ":"); print a[1]}' | head -n 1)
 +    [ -z "$DNSip" ] && DNSip="127.0.0.1"
  

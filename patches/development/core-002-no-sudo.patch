@@ -1,0 +1,14 @@
+diff --git a/pihole b/pihole
+index 51e95234..1b05f4b5 100755
+--- a/pihole
++++ b/pihole
+@@ -586,8 +586,7 @@ esac
+ current_user="$(whoami)"
+ 
+ if [[ ( $EUID -ne 0 && "${current_user}" != "pihole" ) && -n "${need_root}" ]]; then
+-  echo -e "  ${CROSS} This Pi-hole command requires root privileges, try:"
+-  echo -e "      ${COL_GREEN}sudo pihole $*${COL_NC}"
++  echo -e "  ${CROSS} This Pi-hole command requires root privileges!"
+   exit 1
+ fi
+ 
